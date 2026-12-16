@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TAKKA - Tarihsel Kanıt ve Karar Analiz Atölyesi</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    :root {
+      --ink:#172033; --muted:#667085; --cream:#f7f3e8; --paper:#fffdf7;
+      --navy:#101827; --navy2:#182337; --gold:#c99532; --gold2:#edc46a;
+      --red:#a64032; --blue:#416d8e; --green:#5d7a64; --line:#dce0e5;
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:"Segoe UI", Arial, sans-serif; background:#eef1f4; color:var(--ink); }
+    button, input, textarea { font:inherit; }
+    button { cursor:pointer; }
+    .topbar { height:76px; background:var(--navy); color:white; display:flex; align-items:center; justify-content:space-between; padding:0 5%; border-bottom:4px solid var(--gold); }
+    .brand { display:flex; align-items:center; gap:14px; }
+    .brand-mark { width:46px; height:46px; border:2px solid var(--gold2); border-radius:50%; display:grid; place-items:center; font-family:Georgia,serif; font-size:25px; color:var(--gold2); }
+    .brand h1 { margin:0; font-family:Georgia,serif; font-size:21px; letter-spacing:.5px; }
+    .brand p { margin:3px 0 0; font-size:11px; color:#bec6d3; letter-spacing:1.2px; text-transform:uppercase; }
+    .student { display:flex; align-items:center; gap:8px; color:#cbd3df; font-size:13px; }
+    .student input { width:150px; border:1px solid #3a4659; border-radius:7px; background:#202b3d; color:white; padding:8px 10px; }
+    .container { max-width:1380px; margin:auto; padding:28px 32px 48px; }
+    .hero { min-height:250px; border-radius:16px; overflow:hidden; background:linear-gradient(115deg, rgba(16,24,39,.95), rgba(24,35,55,.72)), linear-gradient(135deg,#78603a,#26384e); color:white; display:flex; align-items:center; padding:42px 48px; box-shadow:0 12px 30px rgba(21,32,51,.12); position:relative; }
+    .hero:after { content:""; position:absolute; right:-45px; bottom:-100px; width:390px; height:260px; border:1px solid rgba(237,196,106,.28); border-radius:50%; transform:rotate(-14deg); }
+    .hero-copy { max-width:760px; position:relative; z-index:1; }
+    .eyebrow { color:var(--gold2); font-size:12px; font-weight:800; letter-spacing:1.8px; text-transform:uppercase; }
+    .hero h2 { font-family:Georgia,serif; font-size:42px; line-height:1.12; margin:12px 0 14px; }
+    .hero p { color:#dde3eb; line-height:1.7; max-width:700px; }
+    .section-head { display:flex; justify-content:space-between; align-items:end; margin:32px 0 14px; }
+    .section-head h3 { margin:0; font-family:Georgia,serif; font-size:25px; }
+    .section-head p { margin:5px 0 0; color:var(--muted); font-size:13px; }
+    .scenario-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; }
+    .scenario-card { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:22px; min-height:260px; box-shadow:0 5px 18px rgba(31,42,55,.06); display:flex; flex-direction:column; transition:.2s; }
+    .scenario-card:hover { transform:translateY(-3px); box-shadow:0 10px 24px rgba(31,42,55,.10); }
+    .scenario-card .year { width:max-content; background:#edf0f3; border-left:3px solid var(--gold); color:#596477; font-size:11px; font-weight:800; padding:6px 9px; }
+    .scenario-card h4 { font-family:Georgia,serif; font-size:21px; margin:16px 0 8px; }
+    .scenario-card p { color:var(--muted); line-height:1.55; font-size:14px; flex:1; }
+    .scenario-card button, .primary { border:0; border-radius:7px; background:var(--navy2); color:white; font-weight:750; padding:11px 14px; }
+    .scenario-card button:hover, .primary:hover { background:#263854; }
+    .hidden { display:none !important; }
+    .workshop-head { background:white; border:1px solid var(--line); border-radius:12px; padding:16px 18px; display:flex; justify-content:space-between; align-items:center; gap:16px; }
+    .workshop-head h2 { font-family:Georgia,serif; margin:4px 0 2px; }
+    .workshop-head p { margin:0; color:var(--muted); font-size:13px; }
+    .stage-pill { display:inline-block; background:#eef2f6; color:#526174; font-size:11px; font-weight:800; padding:5px 8px; border-radius:20px; }
+    .stats { display:flex; gap:8px; flex-wrap:wrap; }
+    .stat { min-width:105px; background:#f6f7f8; border:1px solid var(--line); border-radius:8px; padding:9px 11px; }
+    .stat span { display:block; color:var(--muted); font-size:10px; text-transform:uppercase; letter-spacing:.7px; }
+    .stat strong { display:block; margin-top:3px; font-size:14px; }
+    .params { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:14px 0 18px; }
+    .param { background:white; border:1px solid var(--line); border-radius:9px; padding:11px 12px; }
+    .param-head { display:flex; justify-content:space-between; gap:8px; font-size:12px; margin-bottom:8px; }
+    .bar { height:7px; background:#e7e9ed; border-radius:8px; overflow:hidden; }
+    .bar i { display:block; height:100%; background:var(--gold); transition:.35s; }
+    .layout { display:grid; grid-template-columns:390px 1fr; gap:18px; align-items:start; }
+    .panel { background:white; border:1px solid var(--line); border-radius:12px; }
+    .panel-inner { padding:18px; }
+    .panel h3 { font-family:Georgia,serif; margin:0 0 12px; }
+    .context { background:#f5f1e6; border-left:4px solid var(--gold); padding:14px 16px; border-radius:5px; line-height:1.62; margin-bottom:14px; }
+    .evidence { border:1px solid #d8d1bf; background:var(--paper); border-radius:9px; padding:14px; margin-bottom:10px; }
+    .evidence.selected { border-color:var(--gold); box-shadow:0 0 0 2px rgba(201,149,50,.12); }
+    .evidence-meta { color:#806a41; font-size:10px; font-weight:800; letter-spacing:.5px; text-transform:uppercase; }
+    .evidence h4 { font-family:Georgia,serif; margin:7px 0 5px; font-size:15px; }
+    .evidence-text { color:#535d68; background:#f8f7f2; padding:10px; line-height:1.55; border-radius:6px; font-size:12px; }
+    .evidence-actions { display:flex; justify-content:flex-end; margin-top:9px; }
+    .evidence button { border:1px solid #cbd2da; background:white; border-radius:6px; padding:7px 9px; font-size:11px; font-weight:750; }
+    .evidence.selected button { background:#edf5ef; border-color:#91ad9a; color:#3f684b; }
+    .decision { width:100%; text-align:left; border:1px solid var(--line); background:#fbfcfd; border-radius:8px; padding:13px 14px; margin-bottom:8px; color:var(--ink); }
+    .decision:hover { border-color:#aab5c2; }
+    .decision.selected { border:2px solid var(--gold); background:#fffaf0; padding:12px 13px; }
+    .decision strong { display:block; margin-bottom:5px; }
+    .decision span { color:var(--muted); font-size:12px; line-height:1.45; }
+    textarea { width:100%; min-height:120px; resize:vertical; border:1px solid #ccd3db; border-radius:8px; padding:12px; line-height:1.55; }
+    .justification { margin-top:14px; }
+    .attached { min-height:34px; background:#f5f6f7; border-radius:6px; color:#667085; font-size:12px; padding:8px 10px; margin-bottom:9px; }
+    .action-row { display:flex; justify-content:flex-end; gap:8px; margin-top:10px; }
+    .secondary { border:1px solid #ccd3db; background:white; color:var(--ink); border-radius:7px; padding:10px 12px; font-weight:700; }
+    .feedback { background:#f3f7f4; border:1px solid #b9cdbd; border-radius:8px; padding:12px; margin-top:10px; }
+    .rubric-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:8px 0; }
+    .rubric-grid div { background:white; border:1px solid #dde4df; border-radius:6px; padding:8px; text-align:center; font-size:12px; }
+    .rubric-grid strong { display:block; color:var(--green); margin-top:3px; }
+    .timeline { max-width:1000px; margin:auto; }
+    .timeline-grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+    .timeline-col { background:white; border:1px solid var(--line); border-radius:12px; padding:18px; }
+    .timeline-col h3 { font-family:Georgia,serif; }
+    .record { border-left:3px solid var(--gold); background:#f8f9fa; border-radius:5px; padding:11px 12px; margin-bottom:9px; font-size:13px; line-height:1.5; }
+    .modal-backdrop { position:fixed; inset:0; z-index:50; background:rgba(10,16,28,.72); display:grid; place-items:center; padding:20px; }
+    .modal { width:min(620px,100%); max-height:85vh; overflow:auto; background:white; border-radius:12px; box-shadow:0 20px 60px rgba(0,0,0,.35); }
+    .modal-head { display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--line); padding:16px 18px; }
+    .modal-head h3 { margin:0; font-family:Georgia,serif; }
+    .modal-body { padding:18px; line-height:1.65; }
+    .close { border:0; background:#edf0f3; width:32px; height:32px; border-radius:50%; font-size:18px; }
+    .warning { border-left:4px solid var(--red); background:#fbf2f0; padding:12px 14px; margin-top:10px; }
+    .footer { text-align:center; color:#8791a0; font-size:11px; padding:20px; }
+    @media (max-width:900px) { .scenario-grid,.params,.layout,.timeline-grid { grid-template-columns:1fr; } .hero { padding:28px 24px; } .hero h2 { font-size:32px; } .workshop-head { flex-direction:column; align-items:start; } .container { padding:20px 16px 40px; } }
+    @media (max-width:600px) { .topbar { height:auto; min-height:76px; padding:12px 16px; } .brand h1 { font-size:17px; } .brand p { display:none; } .student { flex-direction:column; align-items:end; } .student input { width:115px; } .rubric-grid { grid-template-columns:1fr; } }
+
+    body { background:#dfe4e8; }
+    .game-shell { background:#101827; border:1px solid #26344a; border-radius:14px; padding:14px; margin:14px 0 18px; color:white; box-shadow:0 12px 28px rgba(15,23,42,.16); }
+    .game-toolbar { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:10px; }
+    .game-toolbar h3 { font-family:Georgia,serif; margin:0; color:#edc46a; }
+    .game-resources { display:flex; gap:7px; }
+    .game-resource { background:#1a2638; border:1px solid #344258; border-radius:8px; padding:7px 9px; min-width:92px; }
+    .game-resource span { display:block; color:#9ca9ba; font-size:9px; text-transform:uppercase; letter-spacing:.7px; }
+    .game-resource strong { display:block; color:white; margin-top:2px; font-size:13px; }
+    .map-grid { display:grid; grid-template-columns:minmax(520px,1fr) 250px; gap:12px; }
+    .strategy-map { min-height:330px; position:relative; overflow:hidden; border-radius:10px; border:1px solid #2f3e55; background:linear-gradient(160deg,#17314a,#0b1728); }
+    .province { cursor:pointer; transition:.18s; stroke:#d7d2be; stroke-width:1.2; }
+    .province:hover { filter:brightness(1.18); stroke:#edc46a; stroke-width:2.2; }
+    .province.selected { stroke:#fff4b8; stroke-width:3; filter:drop-shadow(0 0 7px rgba(237,196,106,.75)); }
+    .province.enemy { stroke:#8e9aaa; }
+    .map-label { pointer-events:none; fill:white; font-size:11px; font-weight:800; text-anchor:middle; paint-order:stroke; stroke:#111827; stroke-width:3px; }
+    .army-token { pointer-events:none; fill:#fff3bd; stroke:#8f6a22; stroke-width:1; }
+    .army-count { pointer-events:none; fill:#3a301d; font-size:10px; font-weight:900; text-anchor:middle; }
+    .map-side { background:#151f30; border:1px solid #344258; border-radius:10px; padding:12px; }
+    .map-side h4 { margin:0 0 8px; color:#edc46a; font-family:Georgia,serif; }
+    .province-name { color:white; font-size:15px; font-weight:800; }
+    .province-owner { color:#9fb0c4; font-size:11px; margin:3px 0 12px; }
+    .map-actions { display:grid; gap:7px; }
+    .map-actions button { border:1px solid #465770; background:#202d41; color:white; border-radius:7px; padding:9px 8px; text-align:left; font-size:11px; font-weight:750; }
+    .map-actions button:hover { background:#2b3d58; border-color:#c99532; }
+    .map-actions button:disabled { opacity:.45; cursor:not-allowed; }
+    .game-log { height:76px; overflow:auto; margin-top:10px; border-top:1px solid #344258; padding-top:8px; color:#b8c3d2; font-size:11px; line-height:1.45; }
+    .game-log div { margin-bottom:5px; }
+    .game-toast { position:fixed; right:24px; bottom:24px; z-index:60; max-width:360px; background:#172033; color:white; border-left:4px solid #edc46a; border-radius:8px; box-shadow:0 14px 40px rgba(0,0,0,.28); padding:12px 14px; font-size:12px; opacity:0; transform:translateY(12px); transition:.25s; pointer-events:none; }
+    .game-toast.show { opacity:1; transform:translateY(0); }
+    .leader-command { display:grid; grid-template-columns:118px 1fr auto; align-items:center; gap:14px; background:linear-gradient(135deg,#19243a,#111827); border:1px solid #344258; border-radius:12px; padding:12px 14px; margin:14px 0 18px; color:white; }
+    .leader-frame { width:118px; height:118px; border-radius:10px; overflow:hidden; border:2px solid #c99532; position:relative; background:#0b1220; }
+    .leader-frame img { width:100%; height:100%; object-fit:cover; filter:contrast(1.05) saturate(.9); }
+    .leader-frame.speaking { animation:leaderPulse .65s ease-in-out infinite alternate; }
+    @keyframes leaderPulse { from { box-shadow:0 0 0 rgba(237,196,106,0); } to { box-shadow:0 0 22px rgba(237,196,106,.48); } }
+    .leader-copy { min-height:82px; }
+    .leader-copy span { color:#edc46a; font-size:10px; font-weight:800; letter-spacing:1px; text-transform:uppercase; }
+    .leader-copy h3 { font-family:Georgia,serif; margin:5px 0 4px; }
+    .leader-copy p { margin:0; color:#d8e0ea; line-height:1.55; font-size:13px; }
+    .voice-btn { border:1px solid #c99532; background:#2b3547; color:#fff1c4; border-radius:8px; padding:10px 12px; font-weight:800; white-space:nowrap; }
+    .voice-btn:hover { background:#3a4659; }
+    @media (max-width:900px) { .map-grid { grid-template-columns:1fr; } }
+    @media (max-width:700px) { .leader-command { grid-template-columns:82px 1fr; } .leader-frame { width:82px; height:82px; } .voice-btn { grid-column:1 / -1; } }
+
+    .main-menu { position:fixed; inset:0; z-index:100; min-height:100vh; display:grid; place-items:center; overflow:hidden; color:white; background:radial-gradient(circle at 72% 28%,rgba(215,174,91,.16),transparent 24%),linear-gradient(135deg,#111827 0%,#1a2638 55%,#0a101c 100%); }
+    .main-menu:before { content:""; position:absolute; inset:-20%; background:linear-gradient(115deg,transparent 43%,rgba(237,196,106,.07) 48%,transparent 53%); transform:translateX(-70%) rotate(-8deg); animation:menuSweep 8s ease-in-out infinite; }
+    .main-menu:after { content:""; position:absolute; width:420px; height:420px; right:-120px; bottom:-170px; border:1px solid rgba(237,196,106,.16); border-radius:50%; box-shadow:0 0 0 55px rgba(237,196,106,.025),0 0 0 110px rgba(237,196,106,.018); animation:menuOrb 9s ease-in-out infinite alternate; }
+    @keyframes menuSweep { 0%,30%{transform:translateX(-70%) rotate(-8deg)} 70%,100%{transform:translateX(70%) rotate(-8deg)} }
+    @keyframes menuOrb { from{transform:scale(.92) rotate(0)} to{transform:scale(1.05) rotate(8deg)} }
+    .menu-grid { position:relative; z-index:2; width:min(1040px,92vw); display:grid; grid-template-columns:1fr 310px; gap:64px; align-items:center; }
+    .menu-emblem { width:76px;height:76px;border:2px solid #edc46a;border-radius:50%;display:grid;place-items:center;font-family:Georgia,serif;font-size:42px;color:#edc46a;box-shadow:0 0 30px rgba(237,196,106,.12);margin-bottom:22px; }
+    .menu-brand { color:#edc46a;font-size:12px;font-weight:900;letter-spacing:3px;text-transform:uppercase; }
+    .menu-title { font-family:Georgia,serif;font-size:clamp(42px,7vw,82px);line-height:.93;margin:18px 0 12px;letter-spacing:-2px; }
+    .menu-subtitle { max-width:620px;color:#bcc7d5;font-size:16px;line-height:1.7;margin:0 0 28px; }
+    .menu-actions { display:flex;flex-direction:column;gap:10px; }
+    .menu-button { height:58px;border:1px solid rgba(237,196,106,.28);border-radius:8px;background:rgba(255,255,255,.055);color:white;text-align:left;padding:0 18px;font-weight:850;letter-spacing:.3px;position:relative;overflow:hidden;transition:.22s; }
+    .menu-button:before { content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:#edc46a;transform:scaleY(0);transition:.22s; }
+    .menu-button:hover { transform:translateX(6px);background:rgba(237,196,106,.12);border-color:rgba(237,196,106,.65); }
+    .menu-button:hover:before { transform:scaleY(1); }
+    .menu-button.primary-menu { background:linear-gradient(90deg,#d5a94f,#b37c29);color:#101827;border:0;height:68px;font-size:18px;box-shadow:0 12px 35px rgba(201,149,50,.22); }
+    .menu-button.primary-menu:after { content:"";position:absolute;top:-30%;left:-30%;width:30%;height:160%;background:rgba(255,255,255,.22);transform:rotate(18deg);animation:buttonShine 3s infinite; }
+    @keyframes buttonShine { 0%,55%{left:-40%} 85%,100%{left:130%} }
+    .menu-status { margin-top:18px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px; }
+    .menu-status div { border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:8px;background:rgba(0,0,0,.12);text-align:center;color:#9fabb9;font-size:10px;text-transform:uppercase;letter-spacing:.7px; }
+    .menu-status strong { display:block;color:white;font-size:13px;margin-top:3px; }
+    .menu-siege { position:relative;width:310px;height:390px;margin-left:auto; }
+    .old-map-card { position:absolute;right:0;bottom:28px;width:310px;height:270px;padding:10px;border:8px solid #2a2419;border-radius:4px;background:#d2c19a;box-shadow:0 24px 60px rgba(0,0,0,.45),inset 0 0 35px rgba(90,65,35,.34);transform:rotate(2deg);animation:mapUnroll 1.1s cubic-bezier(.22,1,.36,1) both;overflow:hidden; }
+    .old-map-card:before { content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(100deg,rgba(77,54,29,.12),transparent 18%,rgba(255,255,255,.08) 46%,rgba(77,54,29,.14));mix-blend-mode:multiply; }
+    .old-map-card svg { width:100%;height:215px;filter:sepia(.18) contrast(.95);border:1px solid rgba(67,55,38,.25); }
+    .old-map-title { height:24px;color:#51442f;font-family:Georgia,serif;font-size:11px;font-weight:900;text-align:center;letter-spacing:3px; }
+    .old-map-camps circle { fill:#5f4a32;stroke:#e2d4b0;stroke-width:2;animation:campGlow 1.8s ease-in-out infinite alternate; }
+    .old-map-cannon path { stroke:#3d3528;stroke-width:8 }.old-map-cannon circle { fill:#2d291f }
+    @keyframes campGlow { to{filter:drop-shadow(0 0 5px rgba(185,108,48,.8));} }
+    @keyframes mapUnroll { from{opacity:0;transform:perspective(700px) rotateY(-28deg) rotate(2deg) scale(.9)} to{opacity:1;transform:perspective(700px) rotateY(0) rotate(2deg) scale(1)} }
+    .fatih-card { position:absolute;z-index:5;left:-50px;top:-18px;width:118px;height:166px;border:3px solid #c99532;border-radius:8px 8px 18px 18px;overflow:hidden;background:#151c29;box-shadow:0 18px 45px rgba(0,0,0,.48);animation:leaderEnter 1.25s .25s cubic-bezier(.22,1,.36,1) both; }
+    .fatih-card img { width:100%;height:122px;object-fit:cover;object-position:center 20%;filter:sepia(.12) contrast(1.08); }
+    .fatih-card div { height:44px;padding:5px 7px;background:#171f2e;text-align:left }.fatih-card span{display:block;color:#c9ae70;font-size:7px;letter-spacing:.8px}.fatih-card strong{display:block;color:white;font-family:Georgia,serif;font-size:11px;margin-top:2px}
+    @keyframes leaderEnter { from{opacity:0;transform:translateX(-35px) rotate(-5deg)} to{opacity:1;transform:translateX(0) rotate(-2deg)} }
+    .siege-smoke { position:absolute;z-index:4;width:42px;height:42px;border-radius:50%;background:rgba(218,215,196,.16);filter:blur(8px);animation:smokeRise 4s ease-out infinite; }
+    .smoke-a { left:20px;bottom:75px }.smoke-b { left:82px;bottom:55px;animation-delay:1.6s }
+    @keyframes smokeRise { 0%{transform:translateY(20px) scale(.5);opacity:0} 30%{opacity:.8} 100%{transform:translateY(-95px) translateX(20px) scale(1.7);opacity:0} }
+    .siege-flag { position:absolute;z-index:6;right:18px;top:-5px;color:#d4b15b;font-size34px;text-shadow:0 3px 10px #000;animation:flagWave 2.2s ease-in-out infinite;transform-origin:bottom left }
+    @keyframes flagWave { 0%,100%{transform:rotate(-4deg) skewY(-3deg)} 50%{transform:rotate(5deg) skewY(3deg)} }
+    .menu-compass { width:270px;height:270px;border:1px solid rgba(237,196,106,.16);border-radius:50%;position:relative;margin-left:auto;animation:compassFloat 5s ease-in-out infinite; }
+    .menu-compass:before,.menu-compass:after { content:"";position:absolute;inset:28px;border:1px dashed rgba(237,196,106,.18);border-radius:50%; }
+    .menu-compass:after { inset:74px;background:radial-gradient(circle,#edc46a 0 3px,transparent 4px);border-style:solid; }
+    .compass-letter { position:absolute;font-family:Georgia,serif;color:rgba(237,196,106,.55);font-size:13px; }
+    .compass-letter.n { top:-18px;left:50%; } .compass-letter.s { bottom:-18px;left:50%; } .compass-letter.e { right:-12px;top:48%; } .compass-letter.w { left:-12px;top:48%; }
+    @keyframes compassFloat { 0%,100%{transform:translateY(0) rotate(0)} 50%{transform:translateY(-10px) rotate(4deg)} }
+    .map-pulse { animation:mapPulse 1.8s ease-in-out infinite;transform-origin:center; }
+    @keyframes mapPulse { 0%,100%{transform:scale(1);filter:brightness(1)} 50%{transform:scale(1.025);filter:brightness(1.18) drop-shadow(0 0 8px rgba(237,196,106,.35))} }
+    .army-token { animation:armyFloat 1.8s ease-in-out infinite alternate; }
+    @keyframes armyFloat { from{transform:translateY(0)} to{transform:translateY(-4px)} }
+    .route-line { stroke:#edc46a;stroke-width:2;stroke-dasharray:8 7;fill:none;opacity:.7;animation:routeFlow 1.2s linear infinite; }
+    @keyframes routeFlow { to{stroke-dashoffset:-30} }
+    .view-enter { animation:viewEnter .55s cubic-bezier(.22,1,.36,1) both; }
+    @keyframes viewEnter { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+    @media(max-width:800px) { .menu-grid{grid-template-columns:1fr;text-align:center} .menu-siege,.menu-compass{display:none} .menu-emblem{margin-inline:auto} .menu-actions{max-width:420px;margin-inline:auto;width:100%} .menu-subtitle{margin-inline:auto} }
+    /* 1453 savas komuta temasi */
+    body { background:#ddd7c7; }
+    .topbar { background:#17140f;border-bottom:3px solid #a98a4b;box-shadow:0 4px 18px rgba(30,24,16,.22); }
+    .brand-mark { border-color:#cbb276;color:#d7c28f }
+    .main-menu { background:
+      radial-gradient(circle at 74% 32%,rgba(207,173,103,.14),transparent 19%),
+      linear-gradient(115deg,#15120d,#272016),
+      repeating-linear-gradient(25deg,rgba(255,255,255,.018) 0 1px,transparent 1px 5px);
+    }
+    .main-menu:before { background:linear-gradient(115deg,transparent 43%,rgba(237,196,106,.035) 48%,transparent 53%); }
+    .menu-title { letter-spacing:8px;text-shadow:0 6px 24px rgba(0,0,0,.45); }
+    .menu-subtitle { font-family:Georgia,serif;font-size:17px;color:#d8cfb8; }
+    .menu-button { border-color:rgba(201,175,112,.24);background:rgba(227,211,173,.055); }
+    .menu-button.primary-menu { background:linear-gradient(90deg,#c5a865,#8f7038);color:#17140f;box-shadow:0 14px 34px rgba(154,124,63,.24); }
+    .menu-siege { height:430px }
+    .old-map-card { width:330px;height:305px;right:-4px;bottom:42px;border:9px solid #332719;border-radius:3px;box-shadow:0 28px 70px rgba(0,0,0,.58),inset 0 0 55px rgba(86,58,28,.38);transform:rotate(-1deg);background:#cfbe91 }
+    .old-map-card svg { height:238px;filter:sepia(.3) contrast(.98) saturate(.8) }
+    .fatih-card { left:-46px;top:-8px;border-color:#bca25f;background:#201a12 }
+    .fatih-card img { filter:sepia(.2) contrast(1.1) }
+    .game-shell { background:#1d1a14;border:1px solid #594a30;border-radius:8px;box-shadow:0 16px 36px rgba(53,43,29,.18),inset 0 0 38px rgba(201,174,112,.035); }
+    .game-toolbar h3 { color:#dcc58b;font-family:Georgia,serif;letter-spacing:.7px }
+    .game-resource { background:#29251c;border-color:#5d5037 }
+    .army-summary { display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:9px 0;padding:9px;background:#1c1a14;border:1px solid #55482f;border-radius:4px }
+    .army-summary div { min-width:0 }
+    .army-summary span { display:block;color:#bdb49d;font-size:10px }
+    .army-summary strong { display:block;margin-top:3px;color:#f1dfaa;font-size:13px }
+    .map-help { margin:8px 0;color:#d0c6ad;font-size:11px;line-height:1.45 }
+    .map-marker small { display:block;margin-top:3px;color:#d8c58f;font:700 9px Arial,sans-serif;white-space:nowrap }
+    .map-marker.move-origin { outline:2px solid #72c59b }
+    .map-marker.move-target { outline:2px solid #f0c65e }
+    #cancelMoveBtn { display:none }
+    .strategy-map { min-height:430px;border:5px solid #2d281d;border-radius:3px;background:
+      radial-gradient(circle at 55% 48%,rgba(224,209,157,.12),transparent 26%),
+      repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 4px),
+      linear-gradient(145deg,#8e9b84,#62766d 58%,#4f6863);box-shadow:inset 0 0 70px rgba(35,31,22,.72); }
+    .strategy-map:after { content:"";position:absolute;inset:0;pointer-events:none;opacity:.28;background:radial-gradient(circle at 16% 22%,transparent 0 3px,rgba(54,45,31,.38) 4px,transparent 5px),radial-gradient(circle at 73% 62%,transparent 0 4px,rgba(54,45,31,.32) 5px,transparent 6px);background-size:43px 37px,61px 51px;mix-blend-mode:multiply }
+    .province { stroke:#4d4737;stroke-width:1.4;fill:#b7aa82;filter:drop-shadow(0 2px 2px rgba(31,28,20,.35)); }
+    .province:hover { filter:brightness(1.08);stroke:#e3cf94;stroke-width:2.2 }
+    .province.selected { stroke:#f0d88f;stroke-width:3.4;filter:drop-shadow(0 0 9px rgba(229,198,112,.62)); }
+    .province.enemy { fill:#9b7c62;stroke:#614735 }
+    .map-label { fill:#eee5c9;stroke:#32291b;stroke-width:3.2;font-family:Georgia,serif;font-size12px;letter-spacing:.5px }
+    .army-token { fill:#d6c58c;stroke:#5e502f }
+    .army-count { fill:#312819;font-family:Georgia,serif }
+    .map-side { background:#252116;border:1px solid #5b4d34;border-radius:4px }
+    .map-side h4 { color:#dbc485 }
+    .province-owner { color:#bdb49d }
+    .map-actions button { background:#302919;border-color:#625637;color:#ede4c9;border-radius:3px;font-family:Georgia,serif }
+    .map-actions button:hover { background:#44391f;border-color:#a58e55 }
+    .game-log { border-color:#5b4d34;color:#c4baa3 }
+    .leader-command { background:linear-gradient(90deg,#252116,#19170f);border:1px solid #665638;border-radius:5px }
+    .leader-frame { border-radius:3px;border-color:#bba15f }
+    .leader-copy span { color:#dac68d }.leader-copy h3 { color:#f4edda }
+    .voice-btn { border-color:#ac965e;background:#322918;color:#eddfa9;border-radius:3px }
+    .siege-cinematic { height:190px;border:1px solid #675639;border-radius:5px;background:
+      linear-gradient(90deg,rgba(24,20,14,.96),rgba(75,57,36,.76),rgba(18,20,19,.94)),
+      repeating-linear-gradient(45deg,rgba(255,255,255,.02) 0 2px,transparent 2px 8px); }
+    .panel { background:#f3eddd;border:1px solid #b4a888;border-radius5px }
+    .panel h3 { color:#3a3325 }
+    .context { background:#e6dcc1;border-left-color:#9c7a3d;border-radius:2px;color:#463e30 }
+    .evidence { background:#f1ead5;border:1px solid #b8aa87;border-radius3px;box-shadow:0 4px 12px rgba(88,72,43,.08) }
+    .decision { background:#f6f1e3;border:1px solid #bcb18f;border-radius3px }
+    .decision.selected { border:2px solid #9b7a3e;background:#fff8de }
+    .primary { background:#282319;border-radius:3px }
+    .feedback { background:#e9ebd9;border-color:#a0a678;border-radius3px }
+    .siege-cinematic { display:grid;grid-template-columns:140px 1fr 140px;align-items:center;gap:14px;height:170px;overflow:hidden;margin:14px 0;border:1px solid #6d5b3e;border-radius:12px;background:linear-gradient(90deg,rgba(20,22,23,.96),rgba(78,64,43,.82),rgba(18,24,30,.96)),url("assets/fatih.jpg") center 20%/cover no-repeat;color:white;box-shadow:0 10px 28px rgba(18,24,30,.18); }
+    .siege-cinematic.hidden { display:none }
+    .siege-portrait { width:112px;height:112px;margin-left:18px;border:2px solid #d7bc7b;border-radius:50%;object-fit:cover;object-position:center 18%;filter:sepia(.15) contrast(1.05);box-shadow:0 0 32px rgba(215,188,123,.18);animation:portraitBreathe 3s ease-in-out infinite alternate }
+    @keyframes portraitBreathe { to{transform:scale(1.025);box-shadow:0 0 42px rgba(215,188,123,.28)} }
+    .siege-caption { text-align:center }.siege-caption span{color:#dec98e;font-size10px;font-weight900;letter-spacing2px}.siege-caption h3{font-family:Georgia,serif;margin7px 0 4px;font-size24px}.siege-caption p{color:#ddd4c2;font-size12px;margin0}
+    .siege-cannon { position:relative;height:110px; }
+    .siege-cannon:before{content:"";position:absolute;width:78px;height:42px;left:18px;top:38px;border:9px solid #24221d;border-left-width:18px;border-radius:50%;transform:rotate(-18deg);box-shadow:0 8px 14px rgba(0,0,0,.38)}
+    .siege-cannon:after{content:"";position:absolute;width:16px;height:16px;right:0;top:25px;border-radius:50%;background:rgba(255,240,180,.8);box-shadow:0 0 18px #e9c766,22px 8px 22px rgba(240,120,50,.25);animation:cannonSmoke 2.4s ease-out infinite}
+    @keyframes cannonSmoke { 0%,20%{opacity:0;transform:scale(.2)} 35%{opacity:1;transform:scale(.8)} 100%{opacity:0;transform:translateX(-80px) translateY(-20px) scale(2)} }
+    @media(max-width700px){.siege-cinematic{grid-template-columns:84px 1fr}.siege-cannon{display:none}.siege-portrait{width:76px;height:76px;margin-left:10px}}
+    .menu-modal { position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:24px;background:rgba(10,9,7,.92); }
+    .menu-modal.hidden { display:none }
+    .menu-modal-card { width:min(920px,94vw);max-height:86vh;overflow:auto;border:1px solid #806d43;border-radius:6px;background:#1d1a14;box-shadow:0 30px 90px rgba(0,0,0,.75);color:#f2ead7 }
+    .menu-modal-head { display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid #51462f;background:#242016 }
+    .menu-modal-head h2 { margin:0;font-family:Georgia,serif;font-size:23px;color:#dfc77f }
+    .menu-modal-close { width:36px;height:36px;border:1px solid #75633e;border-radius:50%;background:#302819;color:#eadba7;font-size:20px }
+    .menu-modal-body { padding:22px }
+    .scenario-modal-grid { display:grid;grid-template-columns:repeat(3,1fr);gap:14px }
+    .scenario-modal-card { min-height:220px;border:1px solid #685936;border-radius:5px;overflow:hidden;background:#2a251b }
+    .scenario-modal-image { height:110px;background-size:cover;background-position:center;filter:sepia(.16) contrast(1.05);border-bottom:1px solid #685936 }
+    .scenario-modal-card .copy { padding:14px }
+    .scenario-modal-card .copy span { color:#cdb874;font-size:10px;font-weight:900;letter-spacing:1px }
+    .scenario-modal-card h3 { margin:6px 0 5px;font-family:Georgia,serif;font-size:18px }
+    .scenario-modal-card p { min-height:58px;margin:0 0 10px;color:#cfc5aa;font-size:12px;line-height:1.45 }
+    .scenario-modal-card button { width:100%;height:38px;border:0;border-radius:3px;background:#b99b55;color:#18150f;font-weight:900 }
+    .how-grid { display:grid;grid-template-columns:repeat(3,1fr);gap:12px }
+    .how-step { border:1px solid #554931;border-radius:4px;padding:16px;background:#262116 }
+    .how-step strong { display:grid;place-items:center;width:34px;height:34px;border:1px solid #ad965c;border-radius:50%;color:#dcca91;margin-bottom:10px }
+    .how-step h3 { margin:0 0 6px;font-family:Georgia,serif;color:#eadfbc;font-size:16px }
+    .how-step p { margin:0;color:#bcb39f;font-size:12px;line-height:1.55 }
+    .settings-row { display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid #453c2b }
+    .settings-row label { color:#e0d5b8 }
+    .settings-row input { accent-color:#c09c55 }
+    @media(max-width:800px){.scenario-modal-grid,.how-grid{grid-template-columns:1fr}.menu-modal-card{max-height:92vh}}
+    .real-map { position:absolute;z-index:1;inset:0; }
+    .real-map .leaflet-tile-pane { filter:sepia(.38) saturate(.72) contrast(1.08) brightness(.78); }
+    .map-marker-icon { background:none;border:0; }
+    .strategy-map.siege-map { background:#9a9278 url("assets/istanbul-kusatma.jpg") center 38%/cover no-repeat; }
+    .strategy-map:before { content:"";position:absolute;z-index:2;inset:0;pointer-events:none;background:linear-gradient(110deg,rgba(74,55,28,.28),transparent 38%,rgba(74,55,28,.18)),radial-gradient(circle at 45% 40%,transparent 0 32%,rgba(30,26,18,.48) 100%); }
+    .map-marker { position:absolute;pointer-events:auto;border:1px solid #d8c58f;border-radius:3px;background:rgba(36,31,21,.92);color:#f1e8c9;padding:7px 9px;font-family:Georgia,serif;font-size11px;font-weight900;box-shadow:0 7px 18px rgba(0,0,0,.38);transform:translate(-50%,-50%);cursor:pointer }
+    .map-marker.enemy { border-color:#9d7658;background:rgba(90,55,39,.94);color:#fff1dc }
+    .map-marker.selected { box-shadow:0 0 0 2px rgba(232,198,110,.8),0 8px 22px rgba(0,0,0,.45) }
+    .map-marker:before { content:"";position:absolute;left:50%;bottom:-8px;width:10px;height:10px;border-right:1px solid #d8c58f;border-bottom:1px solid #d8c58f;background:inherit;transform:translateX(-50%) rotate(45deg) }
+    .map-era-label { position:absolute;z-index:5;left:14px;top:12px;padding:7px 10px;border:1px solid rgba(229,210,159,.55);border-radius:3px;background:rgba(20,18,13,.88);color:#dec98e;font-size:10px;font-weight:900;letter-spacing:1px }
+    .leader-speech-box { margin-top:10px;border-left:3px solid #b99b55;background:rgba(232,220,188,.08);padding:9px 10px;color:#d8ceaf;font-family:Georgia,serif;font-size:12px;line-height:1.45 }
+  </style>
+</head>
+<body>
+  <section id="mainMenu" class="main-menu">
+    <div class="menu-grid">
+      <div>
+        <div class="menu-emblem">T</div>
+        <div class="menu-brand">DK Akademi • Tarihsel Strateji Oyunu</div>
+        <h1 class="menu-title">TAKKA</h1>
+        <p class="menu-subtitle">Bir lider olarak dönemin krizini yönet. Haritadaki bölgelere komuta et, kanıtları incele ve kararını tarihsel bağlamda savun.</p>
+        <div class="menu-actions">
+          <button class="menu-button primary-menu" onclick="startScenario('istanbul')">▶ &nbsp; KUŞATMAYI BAŞLAT</button>
+          <button class="menu-button" onclick="openScenarioSelect()">⚔ &nbsp; SAHNE SEÇ</button>
+          <button class="menu-button" onclick="openHowTo()">◎ &nbsp; NASIL OYNANIR</button>
+          <button class="menu-button" onclick="openGameSettings()">⚙ &nbsp; OYUN AYARLARI</button>
+        </div>
+        <div class="menu-status">
+          <div>Senaryolar<strong>3</strong></div>
+          <div>Oyun Modu<strong>Strateji</strong></div>
+          <div>Durum<strong>Hazır</strong></div>
+        </div>
+      </div>
+      <div class="menu-siege" aria-label="1453 İstanbul kuşatma sahnesi">
+        <div class="old-map-card">
+          <div class="old-map-title">İSTANBUL • 1453</div>
+          <svg viewBox="0 0 420 280" role="img" aria-label="Eski İstanbul kuşatma haritası">
+            <defs>
+              <filter id="aged"><feTurbulence baseFrequency=".025" numOctaves="2" seed="12" result="n"/><feBlend in="SourceGraphic" in2="n" mode="multiply"/></filter>
+            </defs>
+            <rect width="420" height="280" fill="#d5c39a"/>
+            <path d="M0 0H420V38C350 58 315 52 270 42C210 28 145 58 0 38Z" fill="#9db3a7" opacity=".75"/>
+            <path d="M130 56C180 52 232 64 260 92L250 220C210 238 150 232 105 205Z" fill="#b8ad87" stroke="#685d45" stroke-width="3"/>
+            <path d="M250 92C300 78 358 95 390 125L380 220C340 236 292 228 250 220Z" fill="#a8a57e" stroke="#685d45" stroke-width="3"/>
+            <path d="M105 205C145 222 210 238 250 220L250 92C205 78 158 72 130 56Z" fill="none" stroke="#40392e" stroke-width="7" stroke-dasharray="3 5"/>
+            <path d="M0 38C95 58 155 38 230 55C290 68 350 70 420 38" fill="none" stroke="#587b83" stroke-width="5"/>
+            <path d="M8 145C76 132 100 155 145 145" fill="none" stroke="#587b83" stroke-width="4" stroke-dasharray="10 5"/>
+            <g class="old-map-camps">
+              <circle cx="72" cy="145" r="7"/><circle cx="84" cy="132" r="5"/><circle cx="96" cy="156" r="6"/>
+              <circle cx="104" cy="118" r="5"/><circle cx="118" cy="130" r="7"/>
+              <circle cx="54" cy="200" r="6"/><circle cx="68" cy="210" r="5"/>
+            </g>
+            <g class="old-map-cannon">
+              <path d="M116 250L155 238"/><circle cx="112" cy="252" r="5"/><circle cx="158" cy="236" r="5"/>
+              <path d="M205 238L238 218"/><circle cx="202" cy="240" r="5"/><circle cx="242" cy="216" r="5"/>
+            </g>
+            <text x="145" y="145" fill="#4a402f" font-family="Georgia" font-size="18" font-weight="700">KOSTANTİNİYE</text>
+            <text x="300" y="145" fill="#4a402f" font-family="Georgia" font-size="13">KARA TAARRUZ</text>
+          </svg>
+        </div>
+        <div class="fatih-card">
+          <img src="assets/fatih.jpg" alt="II. Mehmed portresi">
+          <div><span>1453 • OSMANLI ORDUSU</span><strong>II. MEHMED</strong></div>
+        </div>
+        <div class="siege-smoke smoke-a"></div><div class="siege-smoke smoke-b"></div>
+        <div class="siege-flag">⚑</div>
+      </div>
+    </div>
+  </section>
+  <header class="topbar">
+    <div class="brand"><div class="brand-mark">T</div><div><h1>TAKKA</h1><p>Tarihsel Kanıt ve Karar Analiz Atölyesi</p></div></div>
+    <label class="student">Öğrenci <input id="studentName" value="Öğrenci #104"></label>
+  </header>
+
+  <main class="container">
+    <section id="homeView">
+      <div class="hero"><div class="hero-copy"><div class="eyebrow">DK Akademi • Dijital Tarih Atölyesi</div><h2>Kararını dönemin koşullarıyla ilişkilendir.</h2><p>Bir tarihsel kriz senaryosu seç, doğrulanmış kanıt kartlarını incele, seçeneklerden birini savun ve farklı tarih akışlarının nasıl ayrıştığını gör.</p></div></div>
+      <div class="section-head"><div><h3>Tarihsel Senaryolar</h3><p>Çalışmak istediğiniz krizi seçin.</p></div></div>
+      <div id="scenarioGrid" class="scenario-grid"></div>
+    </section>
+
+    <section id="workshopView" class="hidden">
+      <div class="workshop-head">
+        <div><span id="stagePill" class="stage-pill">Aşama 1 / 1</span><h2 id="scenarioTitle"></h2><p id="scenarioSubtitle"></p></div>
+        <div class="stats"><div class="stat"><span>Tur</span><strong id="turnStat">1</strong></div><div class="stat"><span>Hazine</span><strong id="treasuryStat">0 Altın</strong></div><div class="stat"><span>Anakronizm</span><strong id="warningStat">0 Uyarı</strong></div></div>
+      </div>
+      <div class="params">
+        <div class="param"><div class="param-head"><span>Askerî / Lojistik</span><b id="militaryVal"></b></div><div class="bar"><i id="militaryBar"></i></div></div>
+        <div class="param"><div class="param-head"><span>Diplomatik Meşruiyet</span><b id="diplomacyVal"></b></div><div class="bar"><i id="diplomacyBar"></i></div></div>
+        <div class="param"><div class="param-head"><span>İç Kamuoyu</span><b id="publicVal"></b></div><div class="bar"><i id="publicBar"></i></div></div>
+        <div class="param"><div class="param-head"><span>Ekonomik Sürdürülebilirlik</span><b id="economyVal"></b></div><div class="bar"><i id="economyBar"></i></div></div>
+      </div>
+      <div class="leader-command">
+        <div id="leaderFrame" class="leader-frame"><img id="leaderPortrait" alt="Tarihsel komutan portresi"></div>
+        <div class="leader-copy"><span id="leaderRole">Komutan</span><h3 id="leaderName">Tarihsel Lider</h3><p id="leaderSpeech">Kararınızı dönemin koşullarına göre verin.</p></div>
+        <button class="voice-btn" onclick="speakLeader()">🔊 Komutanı Dinle</button>
+      </div>
+      <div id="siegeCinematic" class="siege-cinematic hidden">
+        <img class="siege-portrait" src="assets/fatih.jpg" alt="II. Mehmed">
+        <div class="siege-caption"><span>29 MAYIS 1453 • KUŞATMA SAHASI</span><h3>Surlar, Haliç ve Kara Taarruz</h3><p>II. Mehmed senaryosunda verdiğiniz kararlar kuşatma sonucunu şekillendirir.</p></div>
+        <div class="siege-cannon" aria-hidden="true"></div>
+      </div>
+      <div class="game-shell">
+        <div class="game-toolbar">
+          <h3>Strateji Haritası</h3>
+          <div class="game-resources">
+            <div class="game-resource"><span>Tur</span><strong id="gameTurn">1</strong></div>
+            <div class="game-resource"><span>Hamle</span><strong id="gameMoves">3 / 3</strong></div>
+            <div class="game-resource"><span>Toplam Birlik</span><strong id="gameTroops">0</strong></div>
+            <div class="game-resource"><span>Hazine</span><strong id="gameGold">0 Altın</strong></div>
+          </div>
+        </div>
+        <div class="map-grid">
+          <div class="strategy-map">
+            <div id="mapEraLabel" class="map-era-label">1453 • GERÇEK COĞRAFİ KONUM</div>
+            <div id="realMap" class="real-map" role="application" aria-label="Sürüklenebilir tarihsel strateji haritası"></div>
+          </div>
+          <div class="map-side">
+            <h4>Komuta Paneli</h4>
+            <div id="provinceName" class="province-name">Eyalet Seç</div>
+            <div id="provinceOwner" class="province-owner">Bir bölgeye tıklayarak komuta edin.</div>
+            <div class="army-summary">
+              <div><span>Toplam birlik</span><strong id="armyTotal">0</strong></div>
+              <div><span>Seçili bölgedeki</span><strong id="armyAtLocation">0</strong></div>
+            </div>
+            <p class="map-help" id="mapHelp">Her tur 3 hamle vardır. Asker toplamak için kendi bölgeni seç. Sınır hareketinde önce çıkış, sonra komşu hedef bölgeyi belirle.</p>
+            <div class="map-actions">
+              <button id="recruitBtn" onclick="gameRecruit()">+1 Birlik Topla <span>60 Altın • 1 hamle</span></button>
+              <button id="moveBtn" onclick="gameMove()">Sınır Hareketini Başlat <span>1 birlik • 1 hamle</span></button>
+              <button id="cancelMoveBtn" onclick="cancelMove()">Hareketi İptal Et</button>
+              <button id="diploBtn" onclick="gameDiplomacy()">Diplomasi Başlat <span>40 Altın • 1 hamle</span></button>
+              <button onclick="nextTurn()">Turu Bitir ve İlerle</button>
+            </div>
+            <div id="gameLog" class="game-log"><div>Sefer başladı. Bir eyalet seçin.</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="layout">
+        <aside class="panel"><div class="panel-inner"><h3>Kanıt Kartları</h3><p style="font-size:12px;color:#667085;margin-top:-5px">Kararınızı desteklemek için en az bir kart seçin.</p><div id="evidenceList"></div></div></aside>
+        <section class="panel"><div class="panel-inner">
+          <h3>Tarihsel Bağlam ve Kriz</h3><div id="contextText" class="context"></div>
+          <h3>Karar Seçenekleri</h3><div id="decisionList"></div>
+          <div class="justification"><h3>Kanıta Dayalı Gerekçelendirme</h3><div id="attachedEvidence" class="attached">Henüz kanıt kartı seçilmedi.</div><textarea id="justificationInput" placeholder="Seçtiğiniz kanıtları belge numarasına atıfla anın; kararın dönem koşullarıyla neden-sonuç ilişkisini açıklayın."></textarea>
+            <div id="feedback" class="feedback hidden"><b>Otomatik Rubrik Değerlendirmesi</b><div class="rubric-grid"><div>Tarihsel Bağlam<strong id="scoreContext">0 / 35</strong></div><div>Kanıt Kullanımı<strong id="scoreEvidence">0 / 35</strong></div><div>Neden-Sonuç<strong id="scoreCausal">0 / 30</strong></div></div><div id="feedbackText" style="font-size:12px"></div></div>
+            <div class="action-row"><button id="submitBtn" class="primary" onclick="submitDecision()">Kararı Onayla</button><button id="nextBtn" class="primary hidden" onclick="nextStage()">Sonraki Aşama</button><button id="timelineBtn" class="primary hidden" onclick="showTimeline()">Zaman Çizelgesi</button></div>
+          </div>
+        </div></section>
+      </div>
+    </section>
+
+    <section id="timelineView" class="timeline hidden">
+      <div class="section-head"><div><h3 id="timelineTitle"></h3><p>Alternatif senaryo akışı ile gerçekleşen tarihsel gelişmeler yan yana.</p></div><button class="secondary" onclick="goHome()">Yeni Senaryo</button></div>
+      <div class="timeline-grid"><div class="timeline-col"><h3>Öğrencinin Alternatif Akışı</h3><div id="studentTimeline"></div></div><div class="timeline-col"><h3>Tarihsel Süreç</h3><div id="historicalTimeline"></div></div></div>
+      <div class="action-row"><button class="secondary" onclick="openTeacherPanel()">Öğretmen Analiz Paneli</button></div>
+    </section>
+  </main>
+
+  <div id="warningModal" class="modal-backdrop hidden"><div class="modal"><div class="modal-head"><h3>Anakronizm Kontrolü</h3><button class="close" onclick="closeWarning()">×</button></div><div class="modal-body" id="warningText"></div></div></div>
+  <div id="teacherModal" class="modal-backdrop hidden"><div class="modal"><div class="modal-head"><h3>Öğretmen Analiz Paneli</h3><button class="close" onclick="closeTeacher()">×</button></div><div class="modal-body"><div id="teacherSummary"></div><pre id="teacherJson" style="max-height:300px;overflow:auto;background:#f4f6f8;padding:12px;border-radius:8px;font-size:11px"></pre><div class="action-row"><button class="secondary" onclick="downloadJson()">Verileri İndir</button></div></div></div></div>
+  <div id="gameToast" class="game-toast"></div>
+  <div id="menuModal" class="menu-modal hidden">
+    <div class="menu-modal-card">
+      <div class="menu-modal-head"><h2 id="menuModalTitle">TAKKA</h2><button class="menu-modal-close" onclick="closeMenuModal()">×</button></div>
+      <div id="menuModalBody" class="menu-modal-body"></div>
+    </div>
+  </div>
+  <div class="footer">TAKKA • Tarihsel Kanıt ve Karar Analiz Atölyesi</div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const scenarios = [
+      {
+        id:"istanbul", year:"1453", title:"İstanbul'un Fethi", subtitle:"Kuşatma stratejisi ve deniz desteği",
+        summary:"II. Mehmed, Konstantinopolis'i kuşatırken surlar, lojistik ve Haliç'in güvenliği konusunda kritik bir karar vermek zorunda.",
+        params:{military:68,diplomacy:52,public:70,economy:60}, treasury:460,
+        stages:[
+          {title:"Haliç ve Kuşatma Hattı",context:"Osmanlı donanması Haliç'i zincirle kapatan Bizans savunmasına karşı konumlanıyor. Kara ordusu surlara saldırırken gemilerin boğazları geçebilmesi askerî ve lojistik üstünlük açısından belirleyici olabilir.",
+          evidences:[
+            {id:"IST-K1",source:"Kronik kaydı",text:"Kuşatma öncesi ordunun mevcudu, top ve erzakın şehir çevresinde yoğunlaştırıldığı aktarılır."},
+            {id:"IST-K2",source:"Taşınabilir belge",text:"Gemilerin kara yolundan Haliç'e indirilmesi, Haliç'teki savunma zincirinin etkisini sınırlayabilecek bir seçenek olarak kaydedilir."},
+            {id:"IST-K3",source:"Sözleşme / gözlem",text:"Venedik ve Ceneviz gemilerinin şehre yardımı, güç dengesiyle ilişkili diplomatik ve askerî riskler oluşturur."}
+          ],
+          decisions:[
+            {id:"direct",title:"Doğrudan Sur Saldırısı",detail:"Tüm kuvvetlerle surların önünden hızlı bir genel taarruz başlatmak.",type:"anachronic",effects:{military:-8,diplomacy:-3,public:-5,economy:-6}},
+            {id:"logistics",title:"Lojistik Hazırlık ve Haliç Hamlesi",detail:"Gemileri kara yolundan Haliç'e indirmeden önce erzak, top ve nakliye düzenini tamamlamak.",type:"optimal",effects:{military:8,diplomacy:3,public:5,economy:2}},
+            {id:"siege",title:"Uzun Süreli Kuşatma",detail:"Şehri abluka altında tutarak garnizonun ve halkın direncini aşmaya zaman ayırmak.",type:"alternative",effects:{military:-2,diplomacy:4,public:-3,economy:-8}}
+          ],
+          historical:"Gerçek gelişmede Osmanlı kuvvetleri Haliç'i aşmak için gemileri karadan yürüttü. Topçu desteği, abluka ve sürekli taarruzla surlar aşıldı."
+          }
+        ]
+      },
+      {
+        id:"sakarya", year:"1921", title:"Sakarya Meydan Muharebesi", subtitle:"Askerî savunma ve millî dayanışma",
+        summary:"Kütahya-Eskişehir yenilgilerinden sonra Türk ordusu Sakarya hattına çekilirken TBMM, direnç ve lojistik için kritik kararlar vermektedir.",
+        params:{military:45,diplomacy:50,public:55,economy:38}, treasury:340,
+        stages:[
+          {title:"Savunma Çizgisinin Belirlenmesi",context:"Ordunun geriye çekilmesi sakarya hattında durdurulmalıdır. Başkumandanlık yetkisi, savunma gücü ve cephe gerisindeki ekonomik dayanışma birbirine bağlıdır.",
+          evidences:[
+            {id:"SAK-K1",source:"TBMM tutanağı",text:"Başkumandanlık yetkisini düzenleyen kanun, Mustafa Kemal'e askerî kararları tek elde yürütme imkanı sağlar."},
+            {id:"SAK-K2",source:"Karar belgesi",text:"Tekâlif-i Milliye Emirleri ile askerî ihtiyaçların yerel kaynaklardan karşılanması öngörülür."},
+            {id:"SAK-K3",source:"Lojistik gözlemi",text:"Menzil hatları uzadıkça ordunun cephenin gerisinden beslenmesi ve takviye alması zorlaşır."}
+          ],
+          decisions:[
+            {id:"withdraw",title:"Derin Geri Çekilme",detail:"Ankara'ya kadar geri çekilip Yunan kuvvetlerinin uzun lojistik hattından yararlanmayı beklemek.",type:"anachronic",effects:{military:-10,diplomacy:-2,public:-8,economy:-4}},
+            {id:"command",title:"Başkumandanlık ve Alan Savunması",detail:"Başkumandanlık yetkisini kullanmak, hattı savunmak ve Tekâlif-i Milliye ile ikmali güçlendirmek.",type:"optimal",effects:{military:10,diplomacy:5,public:8,economy:7}},
+            {id:"counter",title:"Erken Karşı Saldırı",detail:"Askeri toparlamak için takviye beklemeden Yunan hatlarına erken karşı taarruz düzenlemek.",type:"alternative",effects:{military:-2,diplomacy:1,public:2,economy:-5}}
+          ],
+          historical:"TBMM Başkomutanlık Kanunu'nu kabul etti. Mustafa Kemal Başkomutan oldu; ordu Sakarya hattında savunmayı başarıyla sürdürdü."
+          }
+        ]
+      },
+      {
+        id:"lozan", year:"1922-1923", title:"Lozan Barış Görüşmeleri", subtitle:"Tam bağımsızlık ve diplomatik uzlaşma",
+        summary:"Mudanya Ateşkesi sonrası Lozan'da Türk heyeti kapitülasyonlar, Boğazlar rejimi, sınırlar ve ekonomik bağımsızlık üzerinde karar vermektedir.",
+        params:{military:72,diplomacy:55,public:75,economy:42}, treasury:410,
+        stages:[
+          {title:"Tam Bağımsızlık ve Ekonomik Haklar",context:"İtilaf devletleri farklı meselelerde uzlaşma talep ederken Türk heyeti tam bağımsızlık ilkesini korumak zorunda. Ordu gücü, diplomatik başarı ve kamuoyu desteği birlikte değerlendirilmelidir.",
+          evidences:[
+            {id:"LOZ-K1",source:"Görüşme tutanağı",text:"Kapitülasyonların kaldırılması, Türk devletinin adalet ve vergi alanlarında bağımsızlığının gereği olarak savunulur."},
+            {id:"LOZ-K2",source:"Barış metni taslağı",text:"Boğazlar rejimi uluslararası güvenlik ve ticaret açılarından ayrıntılı düzenlemelerle ele alınır."},
+            {id:"LOZ-K3",source:"Ekonomik madde",text:"Gümrük hakları ve dış borçlar, tam bağımsızlık ile ekonomik canlanma açısından birlikte tartışılır."}
+          ],
+          decisions:[
+            {id:"capitulations",title:"Kapitülasyonların Sürekliliğini Kabul Etmek",detail:"Aşamalı barış karşılığında eski ayrıcalıkları sürdürmek.",type:"anachronic",effects:{military:-5,diplomacy:-12,public:-10,economy:-8}},
+            {id:"sovereignty",title:"Tam Bağımsızlık ve Meşru Uzlaşma",detail:"Kapitülasyonları reddederken güvenlik ve ekonomi alanlarında uzlaşmaya açık kalmak.",type:"optimal",effects:{military:4,diplomacy:12,public:9,economy:8}},
+            {id:"delay",title:"Görüşmeleri Geçici Olarak Durdurmak",detail:"Yeni şartlar gelmeden heyetin Ankara'dan yönerge beklemesini istemek.",type:"alternative",effects:{military:1,diplomacy:-3,public:2,economy:-3}}
+          ],
+          historical:"Lozan Barış Antlaşması yürürlüğe girdi; kapitülasyonlar kaldırıldı, sınırlar ve Boğazlar rejimi uluslararası denge içinde belirlendi."
+          }
+        ]
+      }
+    ];
+
+    let state={scenario:null,stage:0,selectedEvidence:new Set(),selectedDecision:null,params:null,treasury:0,warnings:0,records:[],completed:false,turn:1,moves:3,maxMoves:3,selectedProvince:"",controlled:[],armies:{},movementMode:false,movementOrigin:"",movementTarget:"",gameLog:[]};
+    const leaderData={
+      istanbul:{name:"II. Mehmed",role:"Osmanlı Padişahı • 1453",portrait:"assets/fatih.jpg",speech:"Ey askerlerim, surların önünde tereddüt etmeyin. Haliç'in zincirini, topçu düzenini ve erzak yollarını birlikle değerlendirin. Bana kanıtlı kararınızı sunun."},
+      sakarya:{name:"Mustafa Kemal Atatürk",role:"TBMM ve Başkomutan • 1921",portrait:"assets/ataturk.jpg",speech:"Ey aziz ordular, bu vatanın savunması yalnız silahla değil, düzenli ikmal ve millî irade ile mümkün olur. Başkumandanlık kanunu ve kanıtları birlikte okuyalım."},
+      lozan:{name:"İsmet İnönü",role:"Lozan Heyet Başkanı • 1922",portrait:"assets/inonu.jpg",speech:"Ey devlet erkanım, bağımsızlığımızdan taviz vermeden barışın teminini istiyoruz. Elinizdeki kanıtları egemenlik ve ekonomik haklarla ilişkilendirerek konuşalım."}
+    };
+    let activeSpeech="";
+    let strategyMap=null;
+    const strategyMarkers=new Map();
+    let mapLocations=[];
+    function init(){const grid=document.getElementById("scenarioGrid");grid.innerHTML=scenarios.map(s=>`<article class="scenario-card view-enter"><div class="year">${s.year}</div><h4>${s.title}</h4><p>${s.summary}</p><button onclick="startScenario('${s.id}')">Senaryoyu Başlat</button></article>`).join("");document.getElementById("mainMenu").classList.remove("hidden");}
+    function openScenarioSelect(){document.getElementById("menuModalTitle").textContent="Tarihsel Sahne Seç";document.getElementById("menuModalBody").innerHTML=`
+      <div class="scenario-modal-grid">
+        <article class="scenario-modal-card">
+          <div class="scenario-modal-image" style="background-image:linear-gradient(rgba(18,16,12,.08),rgba(18,16,12,.82)),url('assets/fatih.jpg');background-position:center 18%"></div>
+          <div class="copy"><span>1453 • KUŞATMA</span><h3>İstanbul'un Fethi</h3><p>Surlar, Haliç zinciri ve kara taarruzunun lojistik kararlarını yönetin.</p><button onclick="closeMenuModal();startScenario('istanbul')">Bu Savaşta Yer Al</button></div>
+        </article>
+        <article class="scenario-modal-card">
+          <div class="scenario-modal-image" style="background-image:linear-gradient(rgba(18,16,12,.08),rgba(18,16,12,.82)),url('assets/ataturk.jpg');background-position:center 20%"></div>
+          <div class="copy"><span>1921 • CEPHE</span><h3>Sakarya Meydan Muharebesi</h3><p>Savunma hattı, Tekâlif-i Milliye ve Başkomutanlık kararlarını yönetin.</p><button onclick="closeMenuModal();startScenario('sakarya')">Bu Savaşta Yer Al</button></div>
+        </article>
+        <article class="scenario-modal-card">
+          <div class="scenario-modal-image" style="background-image:linear-gradient(rgba(18,16,12,.08),rgba(18,16,12,.82)),url('assets/inonu.jpg');background-position:center 18%"></div>
+          <div class="copy"><span>1922-1923 • DİPLOMASİ</span><h3>Lozan Barış Görüşmeleri</h3><p>Egemenlik, Boğazlar ve ekonomik bağımsızlık masasında karar verin.</p><button onclick="closeMenuModal();startScenario('lozan')">Bu Masada Yer Al</button></div>
+        </article>
+      </div>`;document.getElementById("menuModal").classList.remove("hidden");}
+    function openHowTo(){document.getElementById("menuModalTitle").textContent="Nasıl Oynanır";document.getElementById("menuModalBody").innerHTML=`
+      <div class="how-grid">
+        <div class="how-step"><strong>1</strong><h3>Bölgeyi Seç</h3><p>Haritadaki tarihsel bölgeye tıklayarak durumunu incele.</p></div>
+        <div class="how-step"><strong>2</strong><h3>Birlikleri Yönet</h3><p>Asker toplamak seçili kendi bölgesine 1 birlik ekler ve 60 altın ile 1 hamle harcar. Sınır hareketi için önce kendi bölgeni, sonra komşu hedefi seçip 1 birliği gönder.</p></div>
+        <div class="how-step"><strong>3</strong><h3>Kanıtla Savun</h3><p>Bir kanıt kartı ekle, tarihi kararını dönemin koşullarıyla yazılı olarak savun.</p></div>
+      </div>`;document.getElementById("menuModal").classList.remove("hidden");}
+    function openGameSettings(){document.getElementById("menuModalTitle").textContent="Oyun Ayarları";document.getElementById("menuModalBody").innerHTML=`
+      <div class="settings-row"><label for="settingVoice">Komutan Seslendirmesi</label><input id="settingVoice" type="checkbox" checked></div>
+      <div class="settings-row"><label for="settingAnim">Sahne Animasyonları</label><input id="settingAnim" type="checkbox" checked></div>
+      <div class="settings-row"><label for="settingHints">Strateji İpuçları</label><input id="settingHints" type="checkbox" checked></div>
+      <p style="color:#bdb39f;font-size:12px;margin:16px 0 0">Ayarlar bu oturum boyunca aktif tutulur.</p>`;document.getElementById("menuModal").classList.remove("hidden");}
+    function closeMenuModal(){document.getElementById("menuModal").classList.add("hidden");}
+    function updateLeader(){const leader=leaderData[state.scenario.id];document.getElementById("leaderPortrait").src=leader.portrait;document.getElementById("leaderPortrait").alt=leader.name+" portresi";document.getElementById("leaderName").textContent=leader.name;document.getElementById("leaderRole").textContent=leader.role;document.getElementById("leaderSpeech").textContent=leader.speech;activeSpeech=leader.speech;document.getElementById("siegeCinematic").classList.toggle("hidden",state.scenario.id!=="istanbul");}
+    function speakLeader(){if(!activeSpeech)return;const voiceSetting=document.getElementById("settingVoice");if(voiceSetting&&!voiceSetting.checked){showToast("Komutan seslendirmesi kapalı.");return;}if("speechSynthesis" in window){window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(activeSpeech);utterance.lang="tr-TR";utterance.rate=.92;const frame=document.getElementById("leaderFrame");frame.classList.add("speaking");utterance.onend=()=>frame.classList.remove("speaking");utterance.onerror=()=>frame.classList.remove("speaking");window.speechSynthesis.speak(utterance);}else{showToast(activeSpeech);}}
+    function startScenario(id){const controlled=id==="istanbul"?["edirne","anadolu"]:id==="sakarya"?["sakarya","ankara","dogu"]:["ankara","lozan","bogazlar"];const armies=id==="istanbul"?{edirne:6,anadolu:3,halic:0,istanbul:0}:id==="sakarya"?{sakarya:4,ankara:6,dogu:2,bati:0}:{ankara:3,lozan:2,bogazlar:1,itilaf:0};state={scenario:scenarios.find(s=>s.id===id),stage:0,selectedEvidence:new Set(),selectedDecision:null,params:null,treasury:0,warnings:0,records:[],completed:false,turn:1,moves:3,maxMoves:3,selectedProvince:"",controlled,armies,movementMode:false,movementOrigin:"",movementTarget:"",gameLog:[]};state.params={...state.scenario.params};state.treasury=state.scenario.treasury;document.getElementById("mainMenu").classList.add("hidden");document.getElementById("homeView").classList.add("hidden");document.getElementById("timelineView").classList.add("hidden");document.getElementById("workshopView").classList.remove("hidden");document.getElementById("workshopView").classList.add("view-enter");renderScenarioMap();renderGameLog();renderStage();}
+    function renderStage(){const s=state.scenario,stage=s.stages[state.stage];document.getElementById("scenarioTitle").textContent=s.title;document.getElementById("scenarioSubtitle").textContent=s.subtitle;document.getElementById("stagePill").textContent=`Aşama ${state.stage+1} / ${s.stages.length}`;document.getElementById("contextText").textContent=stage.context;updateLeader();document.getElementById("justificationInput").value="";document.getElementById("justificationInput").disabled=false;document.getElementById("feedback").classList.add("hidden");document.getElementById("submitBtn").classList.remove("hidden");document.getElementById("nextBtn").classList.add("hidden");document.getElementById("timelineBtn").classList.add("hidden");state.completed=false;state.selectedEvidence=new Set();state.selectedDecision=null;
+      document.getElementById("evidenceList").innerHTML=stage.evidences.map(e=>`<article class="evidence" id="ev-${e.id}"><div class="evidence-meta">${e.id} • ${e.source}</div><h4>${e.id} Belgesi</h4><div class="evidence-text">“${e.text}”</div><div class="evidence-actions"><button onclick="toggleEvidence('${e.id}')">Kanıt Olarak Ekle</button></div></article>`).join("");
+      document.getElementById("decisionList").innerHTML=stage.decisions.map(d=>`<button class="decision" id="dc-${d.id}" onclick="selectDecision('${d.id}')"><strong>${d.title}</strong><span>${d.detail}</span></button>`).join("");updateUI();}
+    function toggleEvidence(id){if(state.completed)return;state.selectedEvidence.has(id)?state.selectedEvidence.delete(id):state.selectedEvidence.add(id);document.querySelectorAll(".evidence").forEach(el=>el.classList.remove("selected"));state.selectedEvidence.forEach(ev=>document.getElementById("ev-"+ev)?.classList.add("selected"));document.getElementById("attachedEvidence").textContent=state.selectedEvidence.size?`Seçili kanıtlar: ${Array.from(state.selectedEvidence).join(", ")}`:"Henüz kanıt kartı seçilmedi.";}
+    function selectDecision(id){if(state.completed)return;state.selectedDecision=id;document.querySelectorAll(".decision").forEach(el=>el.classList.remove("selected"));document.getElementById("dc-"+id)?.classList.add("selected");}
+    function updateUI(){const p=state.params;["military","diplomacy","public","economy"].forEach(k=>{document.getElementById(k+"Val").textContent="%"+p[k];document.getElementById(k+"Bar").style.width=p[k]+"%";});document.getElementById("treasuryStat").textContent=state.treasury+" Altın";document.getElementById("warningStat").textContent=state.warnings+" Uyarı";document.getElementById("turnStat").textContent=state.turn;document.getElementById("gameTurn").textContent=state.turn;document.getElementById("gameMoves").textContent=state.moves+" / "+state.maxMoves;document.getElementById("gameGold").textContent=state.treasury+" Altın";}
+    function submitDecision(){const stage=state.scenario.stages[state.stage];if(!state.selectedDecision){alert("Lütfen bir karar seçin.");return;}if(!state.selectedEvidence.size){alert("Kararı desteklemek için en az bir kanıt kartı seçin.");return;}const text=document.getElementById("justificationInput").value.trim();if(text.length<20){alert("Gerekçenizi en az 20 karakterle açıklayın.");return;}const decision=stage.decisions.find(d=>d.id===state.selectedDecision);if(decision.type==="anachronic"){state.warnings++;document.getElementById("warningText").innerHTML=`<p><b>${decision.title}</b> seçeneği dönem koşullarıyla çelişebilir.</p><div class="warning">Bu uyarı tarihteki olası gelişmeleri öngörmek yerine dönemin askerî, diplomatik, toplumsal ve ekonomik sınırlarını hatırlatır.</div>`;document.getElementById("warningModal").classList.remove("hidden");}for(const k in decision.effects)state.params[k]=Math.max(0,Math.min(100,state.params[k]+decision.effects[k]));state.treasury+=decision.type==="optimal"?60:decision.type==="alternative"?20:-30;const rubric=calculateRubric(text,stage);state.completed=true;const leader=leaderData[state.scenario.id];const decisionSpeech=decision.type==="optimal"?`Ey askerler, ${decision.title} kararımızı onaylıyorum. ${leader.name} olarak gerekçenizi tarihsel bağlamla kuvvetli buldum.`:decision.type==="alternative"?`Ey askerler, ${decision.title} alternatif bir rota olarak seçildi. Bu kararın uzak sonuçlarını birlikte göreceğiz.`:`Ey askerler, ${decision.title} tercihi dönemin koşullarına aykırı olabilir. Askerî, diplomatik ve ekonomik sınırlarımızı yeniden düşünelim.`;activeSpeech=decisionSpeech;document.getElementById("leaderSpeech").textContent=decisionSpeech;speakLeader();document.getElementById("feedback").classList.remove("hidden");document.getElementById("scoreContext").textContent=rubric.context+" / 35";document.getElementById("scoreEvidence").textContent=rubric.evidence+" / 35";document.getElementById("scoreCausal").textContent=rubric.causal+" / 30";document.getElementById("feedbackText").textContent=rubric.feedback;document.getElementById("justificationInput").disabled=true;document.getElementById("submitBtn").classList.add("hidden");document.getElementById("nextBtn").classList.toggle("hidden",state.stage>=state.scenario.stages.length-1);document.getElementById("timelineBtn").classList.toggle("hidden",state.stage<state.scenario.stages.length-1);state.records.push({stage:stage.title,decision:decision.title,type:decision.type,usedEvidence:Array.from(state.selectedEvidence),justification:text,rubric:rubric,total:rubric.context+rubric.evidence+rubric.causal});updateUI();}
+    function calculateRubric(text,evidenceStage){const lower=text.toLocaleLowerCase("tr");let evidence=state.selectedEvidence.size?15:0;state.selectedEvidence.forEach(id=>{if(lower.includes(id.toLocaleLowerCase("tr")))evidence+=10;});evidence=Math.min(35,evidence);const contextWords=["ordu","askeri","askerî","diplomatik","lojistik","ekonomi","kamuoyu","dönem","hükümet","sınır","kanun","boğaz","savunma"];let context=10;contextWords.forEach(w=>{if(lower.includes(w))context+=3;});context=Math.min(35,context);let causal=10;if(/çünkü|bu nedenle|dolayısıyla|sonuç|böylece|gerekçe/.test(lower))causal+=10;if(/ama|ancak|ancak|fakat|risk/.test(lower))causal+=5;causal=Math.min(30,causal);let feedback="Gerekçenizi kanıt numarasına atıfla ve dönemin koşullarıyla neden-sonuç ilişkisi kurarak güçlendirebilirsiniz.";if(evidence>=25&&context>=25&&causal>=20)feedback="Güçlü bir tarihsel bağlam, açık kanıt atfı ve neden-sonuç ilişkisi kurdunuz.";else if(evidence<25)feedback="Daha fazla kanıt numarası kullanarak tercihlerinizi kaynaklarla ilişkilendirin.";return{context,evidence,causal,feedback};}
+    function renderScenarioMap(){
+      const eraLabel=document.getElementById("mapEraLabel");
+      const mapContainer=document.querySelector(".strategy-map");
+      let label="",markers=[];
+      if(state.scenario.id==="istanbul"){
+        label="1453 • İSTANBUL GERÇEK COĞRAFİ KONUM";
+        markers=[
+          {id:"istanbul",name:"Kostantiniyopolis",lat:41.0082,lng:28.9784,neighbors:["halic","anadolu","edirne"]},
+          {id:"halic",name:"Haliç Zinciri",lat:41.0255,lng:28.9700,neighbors:["istanbul","anadolu","edirne"]},
+          {id:"edirne",name:"Ordugah",lat:41.0150,lng:28.9000,neighbors:["halic","istanbul"]},
+          {id:"anadolu",name:"Üsküdar",lat:41.0250,lng:29.0150,neighbors:["halic","istanbul"]}
+        ];
+      }else if(state.scenario.id==="sakarya"){
+        label="1921 • SAKARYA HATTı GERÇEK COĞRAFİ KONUM";
+        markers=[
+          {id:"ankara",name:"Ankara",lat:39.9334,lng:32.8597,neighbors:["sakarya","dogu"]},
+          {id:"sakarya",name:"Sakarya Hattı",lat:40.0500,lng:31.3000,neighbors:["ankara","bati"]},
+          {id:"bati",name:"Batı Cephesi",lat:39.9700,lng:31.0000,neighbors:["sakarya"]},
+          {id:"dogu",name:"Doğu Cephesi",lat:40.1000,lng:32.3000,neighbors:["ankara"]}
+        ];
+      }else{
+        label="1922-1923 • LOZAN GERÇEK COĞRAFİ KONUM";
+        markers=[
+          {id:"lozan",name:"Lozan",lat:46.5197,lng:6.6323,neighbors:["itilaf","ankara","bogazlar"]},
+          {id:"itilaf",name:"İtilaf Heyeti",lat:46.5250,lng:6.6250,neighbors:["lozan"]},
+          {id:"ankara",name:"Ankara Temsilcileri",lat:46.5140,lng:6.6400,neighbors:["lozan","bogazlar"]},
+          {id:"bogazlar",name:"Boğazlar Masası",lat:46.5170,lng:6.6500,neighbors:["lozan","ankara"]}
+        ];
+      }
+      mapLocations=markers;
+      eraLabel.textContent=label;
+      mapContainer.classList.toggle("siege-map",state.scenario.id==="istanbul");
+      if(!strategyMap){
+        strategyMap=L.map("realMap",{scrollWheelZoom:true}).setView([markers[0].lat,markers[0].lng],12);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(strategyMap);
+      }
+      strategyMarkers.forEach(marker=>strategyMap.removeLayer(marker));
+      strategyMarkers.clear();
+      markers.forEach(m=>{
+        const icon=L.divIcon({className:"map-marker-icon",html:`<button class="map-marker" id="marker-${m.id}" data-name="${m.name}" onclick="selectProvince('${m.id}')"><span>${m.name}</span><small>${state.armies[m.id]||0} birlik</small></button>`,iconSize:null,iconAnchor:[0,0]});
+        strategyMarkers.set(m.id,L.marker([m.lat,m.lng],{icon,keyboard:false}).addTo(strategyMap));
+      });
+      window.setTimeout(()=>{
+        strategyMap.invalidateSize();
+        strategyMap.fitBounds(markers.map(m=>[m.lat,m.lng]),{padding:[45,45],maxZoom:12});
+      },0);
+      state.selectedProvince=(markers.find(m=>state.controlled.includes(m.id))||markers[0]).id;
+      selectProvince(state.selectedProvince);
+    }
+    function selectProvince(id){
+      const location=mapLocations.find(item=>item.id===id);
+      if(!location)return;
+      if(state.movementMode){
+        if(!state.movementOrigin){
+          if(!state.controlled.includes(id)||!(state.armies[id]>0)){showToast("Çıkış için birlik bulunan kendi bölgeni seç.");return;}
+          state.movementOrigin=id;
+          state.selectedProvince=id;
+        }else if(id===state.movementOrigin){
+          state.movementOrigin="";
+          state.movementTarget="";
+          state.selectedProvince=id;
+        }else if(!mapLocations.find(item=>item.id===state.movementOrigin)?.neighbors.includes(id)){
+          showToast("Hedef, seçtiğin çıkış bölgesine komşu değil.");
+          return;
+        }else{
+          state.movementTarget=id;
+          state.selectedProvince=id;
+        }
+      }else{
+        state.selectedProvince=id;
+      }
+      updateUI();
+    }
+    function updateProvincePanel(){
+      const location=mapLocations.find(item=>item.id===state.selectedProvince);
+      if(!location)return;
+      const owned=state.controlled.includes(location.id);
+      const stationed=state.armies[location.id]||0;
+      document.getElementById("provinceName").textContent=location.name;
+      document.getElementById("provinceOwner").textContent=(owned?"Kontrol: Sizde":"Kontrol: Rakip / tarafsız")+" • "+stationed+" birlik";
+      document.getElementById("armyAtLocation").textContent=stationed+" birlik";
+      document.getElementById("armyTotal").textContent=Object.values(state.armies).reduce((total,count)=>total+count,0)+" birlik";
+      document.getElementById("gameTroops").textContent=Object.values(state.armies).reduce((total,count)=>total+count,0);
+      const help=document.getElementById("mapHelp");
+      const moveButton=document.getElementById("moveBtn");
+      const cancelButton=document.getElementById("cancelMoveBtn");
+      if(!state.movementMode){
+        help.textContent="Her tur 3 hamle vardır. Birlik sayıları temsili oyun değeridir. Asker toplamak seçili kendi bölgesine 1 birlik ekler. Sınır hareketi için düğmeye basıp çıkış ve komşu hedef bölgeyi seç.";
+        moveButton.innerHTML="Sınır Hareketini Başlat <span>1 birlik • 1 hamle</span>";
+      }else if(!state.movementOrigin){
+        help.textContent="1/2: Haritada birlik bulunan kendi bölgeni seç.";
+        moveButton.innerHTML="Önce Çıkış Bölgesini Seç <span>1 birlik • 1 hamle</span>";
+      }else if(!state.movementTarget){
+        help.textContent="2/2: "+getLocationName(state.movementOrigin)+" bölgesinden komşu hedefi seç.";
+        moveButton.innerHTML="Komşu Hedefi Seç <span>1 birlik • 1 hamle</span>";
+      }else{
+        help.textContent=getLocationName(state.movementOrigin)+" → "+getLocationName(state.movementTarget)+": 1 birlik gönderilecek. Boş rakip/ tarafsız bölgeye ilerleme kontrolü sana geçirir; muharebe hesabı yapılmaz.";
+        moveButton.innerHTML="1 Birliği Gönder <span>1 hamle</span>";
+      }
+      const hasRoute=state.movementMode&&state.movementOrigin&&state.movementTarget;
+      moveButton.disabled=state.moves<1||(state.movementMode&&(!hasRoute||!(state.armies[state.movementOrigin]>0)));
+      cancelButton.style.display=state.movementMode?"block":"none";
+      document.getElementById("recruitBtn").disabled=state.movementMode||!owned||state.moves<1||state.treasury<60;
+      document.getElementById("diploBtn").disabled=state.movementMode||owned||state.moves<1||state.treasury<40;
+      mapLocations.forEach(item=>{
+        const button=document.getElementById("marker-"+item.id);
+        if(!button)return;
+        button.querySelector("small").textContent=(state.armies[item.id]||0)+" birlik";
+        button.classList.toggle("selected",item.id===state.selectedProvince);
+        button.classList.toggle("enemy",!state.controlled.includes(item.id));
+        button.classList.toggle("move-origin",item.id===state.movementOrigin);
+        button.classList.toggle("move-target",item.id===state.movementTarget);
+      });
+    }
+    function getLocationName(id){return mapLocations.find(item=>item.id===id)?.name||id;}
+    function updateUI(){const p=state.params;["military","diplomacy","public","economy"].forEach(k=>{document.getElementById(k+"Val").textContent="%"+p[k];document.getElementById(k+"Bar").style.width=p[k]+"%";});document.getElementById("treasuryStat").textContent=state.treasury+" Altın";document.getElementById("warningStat").textContent=state.warnings+" Uyarı";document.getElementById("turnStat").textContent=state.turn;document.getElementById("gameTurn").textContent=state.turn;document.getElementById("gameMoves").textContent=state.moves+" / "+state.maxMoves;document.getElementById("gameGold").textContent=state.treasury+" Altın";updateProvincePanel();}
+    function addGameLog(text){state.gameLog.unshift(`[Tur ${state.turn}] ${text}`);state.gameLog=state.gameLog.slice(0,8);renderGameLog();showToast(text);}
+    function renderGameLog(){const box=document.getElementById("gameLog");if(box){box.innerHTML=(state.gameLog.length?state.gameLog:["Sefer başladı. Bir eyalet seçin."]).map(x=>`<div>${x}</div>`).join("");}}
+    function showToast(text){const toast=document.getElementById("gameToast");toast.textContent=text;toast.classList.add("show");clearTimeout(window.takkaToastTimer);window.takkaToastTimer=setTimeout(()=>toast.classList.remove("show"),2600);}
+    function gameRecruit(){if(state.moves<1||state.treasury<60||!state.controlled.includes(state.selectedProvince)||state.movementMode){showToast("Asker toplamak için hamle, 60 altın ve seçili bölgede kontrol gerekir.");return;}state.treasury-=60;state.moves--;state.armies[state.selectedProvince]=(state.armies[state.selectedProvince]||0)+1;state.params.military=Math.min(100,state.params.military+5);state.params.economy=Math.max(0,state.params.economy-2);updateUI();addGameLog(getLocationName(state.selectedProvince)+" bölgesine 1 birlik katıldı.");}
+    function gameMove(){
+      if(!state.movementMode){
+        if(state.moves<1){showToast("Bu tur için hamle kalmadı.");return;}
+        state.movementMode=true;
+        state.movementOrigin="";
+        state.movementTarget="";
+        updateUI();
+        return;
+      }
+      if(state.moves<1||!state.movementOrigin||!state.movementTarget){showToast("Önce birlik bulunan çıkış bölgesini ve komşu hedefi seç.");return;}
+      const source=state.movementOrigin,target=state.movementTarget;
+      if(!(state.armies[source]>0)||!mapLocations.find(item=>item.id===source)?.neighbors.includes(target)){showToast("Bu hareket için birlik veya komşuluk şartı sağlanmıyor.");return;}
+      const targetOwned=state.controlled.includes(target);
+      state.armies[source]--;
+      state.armies[target]=(state.armies[target]||0)+1;
+      state.moves--;
+      if(targetOwned){
+        state.params.military=Math.min(100,state.params.military+2);
+      }else{
+        state.controlled.push(target);
+        state.params.diplomacy=Math.max(0,state.params.diplomacy-2);
+        state.params.military=Math.max(0,state.params.military-2);
+      }
+      state.movementMode=false;
+      state.movementOrigin="";
+      state.movementTarget="";
+      state.selectedProvince=target;
+      updateUI();
+      addGameLog(getLocationName(source)+" bölgesinden "+getLocationName(target)+" bölgesine 1 birlik gönderildi.");
+    }
+    function cancelMove(){state.movementMode=false;state.movementOrigin="";state.movementTarget="";updateUI();}
+    function gameDiplomacy(){if(state.moves<1||state.treasury<40||state.controlled.includes(state.selectedProvince)||state.movementMode){showToast("Diplomasi için rakip/ tarafsız bölge, 40 altın ve 1 hamle gerekir.");return;}state.treasury-=40;state.moves--;state.params.diplomacy=Math.min(100,state.params.diplomacy+7);state.params.public=Math.min(100,state.params.public+2);updateUI();addGameLog(getLocationName(state.selectedProvince)+" bölgesiyle diplomatik temas kuruldu.");}
+    function nextTurn(){state.turn++;state.moves=state.maxMoves;state.movementMode=false;state.movementOrigin="";state.movementTarget="";const income=25+state.controlled.length*8;state.treasury+=income;state.params.economy=Math.min(100,state.params.economy+1);updateUI();addGameLog("Tur sona erdi. Eyalet gelirinden "+income+" Altın kazanç sağlandı.");}
+    function closeWarning(){document.getElementById("warningModal").classList.add("hidden");}
+    function nextStage(){if(state.stage<state.scenario.stages.length-1){state.stage++;renderStage();}else showTimeline();}
+    function showTimeline(){document.getElementById("workshopView").classList.add("hidden");document.getElementById("timelineView").classList.remove("hidden");document.getElementById("timelineTitle").textContent=state.scenario.title+" — Çift Akışlı Zaman Çizelgesi";document.getElementById("studentTimeline").innerHTML=state.records.map(r=>`<div class="record"><b>${r.stage}</b><br>${r.decision}<br><small>Kanıt: ${r.usedEvidence.join(", ")}</small><br><small>Rubrik: ${r.total}/100</small></div>`).join("")||'<div class="record">Henüz karar kaydedilmedi.</div>';document.getElementById("historicalTimeline").innerHTML=state.scenario.stages.map(s=>`<div class="record"><b>${s.title}</b><br>${s.historical}</div>`).join("");}
+    function goHome(){document.getElementById("timelineView").classList.add("hidden");document.getElementById("workshopView").classList.add("hidden");document.getElementById("homeView").classList.add("hidden");const menu=document.getElementById("mainMenu");menu.classList.remove("hidden");menu.style.opacity="1";menu.style.transform="scale(1)";}
+    function openTeacherPanel(){const avg=state.records.length?Math.round(state.records.reduce((a,r)=>a+r.total,0)/state.records.length):0;const payload={platform:"TAKKA",student:document.getElementById("studentName").value,scenario:state.scenario.title,averageRubric:avg,anachronismWarnings:state.warnings,records:state.records};document.getElementById("teacherSummary").innerHTML=`<p><b>Öğrenci:</b> ${payload.student}<br><b>Senaryo:</b> ${payload.scenario}<br><b>Ortalama Rubrik:</b> ${avg}/100<br><b>Anakronizm Uyarısı:</b> ${state.warnings}</p>`;document.getElementById("teacherJson").textContent=JSON.stringify(payload,null,2);document.getElementById("teacherModal").classList.remove("hidden");}
+    function closeTeacher(){document.getElementById("teacherModal").classList.add("hidden");}
+    function downloadJson(){const blob=new Blob([document.getElementById("teacherJson").textContent],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="takka-ogrenci-verileri.json";a.click();URL.revokeObjectURL(a.href);}
+    init();
+  </script>
+</body>
+</html>
